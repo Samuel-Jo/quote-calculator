@@ -59,6 +59,25 @@
   .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
 
   .copy { width: 100%; margin: -4px 0 16px; }
+  .send-row { display: flex; gap: 8px; margin: -4px 0 16px; }
+  .send-row .copy { flex: 2; margin: 0; }
+  .send-row .print-btn { flex: 1; }
+
+  #printArea { display: none; }
+  @media print {
+    body { background: #fff; }
+    main { display: none; }
+    #printArea { display: block; color: #000; font-size: 14px; padding: 0; }
+    #printArea h1 { text-align: center; font-size: 28px; letter-spacing: 8px; margin: 0 0 8px; }
+    #printArea .p-date { text-align: right; margin: 0 0 16px; }
+    #printArea table { width: 100%; border-collapse: collapse; }
+    #printArea th, #printArea td { border: 1px solid #000; padding: 8px; }
+    #printArea th { background: #eee; }
+    #printArea td.n { text-align: right; white-space: nowrap; }
+    #printArea .p-sum { margin: 16px 0 0 auto; width: 60%; }
+    #printArea .p-sum div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #000; }
+    #printArea .p-sum .p-total { font-size: 18px; font-weight: 700; border-bottom: 2px solid #000; }
+  }
   h2 { font-size: 20px; margin: 0 0 4px; }
   .fav-add { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; margin: 12px 0; }
   .fav-add button { padding: 10px 18px; }
@@ -69,6 +88,9 @@
   .fav-tools { margin-top: 12px; }
 
   @media (max-width: 640px) {
+    .send-row { flex-direction: column; }
+    .tools button { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+    .fav-tools button { flex-basis: 100%; }
     .fav-add { grid-template-columns: 1fr 1fr; }
     .fav-add button { grid-column: 1 / -1; }
     .head { display: none; }
@@ -91,7 +113,10 @@
     <div class="total"><span>총액</span><span id="total">0원</span></div>
   </section>
 
-  <button class="sub-btn copy" id="copyBtn">복사하기 (문자·카톡용)</button>
+  <div class="send-row">
+    <button class="sub-btn copy" id="copyBtn">복사하기 (문자·카톡용)</button>
+    <button class="sub-btn print-btn" id="printBtn">인쇄</button>
+  </div>
 
   <section class="card">
     <div class="head"><span>품목</span><span class="num">단가(원)</span><span class="num">수량</span><span class="num">금액</span><span></span></div>
@@ -101,8 +126,8 @@
 
   <section class="card">
     <div class="tools">
-      <button class="sub-btn" id="exportBtn">엑셀 파일로 저장 (CSV)</button>
-      <button class="sub-btn" id="importBtn">엑셀 파일 불러오기 (CSV)</button>
+      <button class="sub-btn" id="exportBtn">CSV 저장</button>
+      <button class="sub-btn" id="importBtn">CSV 불러오기</button>
       <button class="sub-btn" id="clearBtn">모두 지우기</button>
     </div>
     <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
@@ -126,6 +151,7 @@
   </section>
   <datalist id="favList"></datalist>
 </main>
+<div id="printArea"></div>
 
 <script>
   const KEY = 'quote-calculator-v1';
@@ -323,6 +349,41 @@
       .catch(() => { copyBtn.textContent = '복사가 안 됐어요. 다시 눌러 주세요'; })
       .finally(() => setTimeout(() => { copyBtn.textContent = label; }, 2500));
   });
+
+  // 견적서 인쇄·PDF 저장
+  function buildPrintArea() {
+    const area = document.getElementById('printArea');
+    area.innerHTML = '';
+    const d = new Date();
+    const h = document.createElement('h1'); h.textContent = '견적서';
+    const date = document.createElement('p'); date.className = 'p-date';
+    date.textContent = `견적일: ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>품목</th><th>단가</th><th>수량</th><th>금액</th></tr></thead><tbody></tbody>';
+    const tbody = table.querySelector('tbody');
+    items.forEach(it => {
+      if (!it.name.trim() && !amountOf(it)) return;
+      const tr = document.createElement('tr');
+      [it.name.trim(), won(toNum(it.price)), toNum(it.qty).toLocaleString('ko-KR'), won(amountOf(it))].forEach((v, i) => {
+        const td = document.createElement('td'); td.textContent = v;
+        if (i > 0) td.className = 'n';
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    const subtotal = items.reduce((s, it) => s + amountOf(it), 0);
+    const vat = Math.floor(subtotal * 0.1);
+    const sum = document.createElement('div'); sum.className = 'p-sum';
+    [['합계 (공급가액)', subtotal, ''], ['부가세 (10%)', vat, ''], ['총액', subtotal + vat, 'p-total']].forEach(([label, v, cls]) => {
+      const row = document.createElement('div'); if (cls) row.className = cls;
+      const a = document.createElement('span'); a.textContent = label;
+      const b = document.createElement('span'); b.textContent = won(v);
+      row.append(a, b); sum.appendChild(row);
+    });
+    area.append(h, date, table, sum);
+  }
+  document.getElementById('printBtn').addEventListener('click', () => { buildPrintArea(); window.print(); });
+  window.addEventListener('beforeprint', buildPrintArea);
 
   // 자주 쓰는 품목
   const favsEl = document.getElementById('favs');
