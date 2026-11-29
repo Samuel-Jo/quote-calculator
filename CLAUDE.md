@@ -35,5 +35,6 @@
 
 ## 올릴 때 (「올려 줘」)
 
-- 바뀐 것을 저장소에 기록하고 GitHub 에 올린다. 끝나면 「1~2분 뒤 주소에 반영됩니다」라고 알려 준다.
+- 바뀐 것을 저장소에 기록하고 GitHub 에 올린다. GitHub 에 올리면 Cloudflare Pages 가 자동으로 발행한다. 끝나면 「1~2분 뒤 주소에 반영됩니다」라고 알려 준다.
+- 주소: https://quote-calculator-6lw.pages.dev (GitHub 저장소: https://github.com/Samuel-Jo/quote-calculator)
 - 올리기 전에 실제 개인정보가 들어간 파일이 있는지 보고, 있으면 올리지 말고 먼저 알린다.
